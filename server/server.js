@@ -26,6 +26,13 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const requireLogin = (req,res,next) => {
+  if(!req.session.user_id){
+    return res.status(401).json({error:'not authenticated'})
+  }
+  next();
+}
+
 const sessionConfig = {
   secret: "thisisthesecret",
   resave: false,
@@ -44,8 +51,7 @@ app.use(session(sessionConfig));
 app.post('/register', async(req,res)=>{
     const {formData} = req.body;
     const {username,password} = formData;
-    const hash = await bcrypt.hash(password,12);
-    const user = new User({username:username,password:hash})
+    const user = new User({username,password})
     await user.save();
       req.session.user_id = user._id;
     res.status(200).send('registered succesfully');
@@ -54,10 +60,9 @@ app.post('/register', async(req,res)=>{
 app.post('/login', async(req,res) => {
   const {formData} = req.body;
   const {username,password} = formData;
-  const user = await User.findOne({username});
-  const validPassword = await bcrypt.compare(password,user.password);
-  if(validPassword){
-    req.session.user_id = user._id;
+  const foundUser = await User.findAndValidate(username,password)
+  if(foundUser){
+    req.session.user_id = foundUser._id;
   res.send('valid password');
   }else{
     res.send('try again');
@@ -69,7 +74,7 @@ app.post('/logout', (req,res) => {
   res.send("succesfully logged out")
 })
 
-app.get('/secret', async(req,res) => {
+app.get('/secret', requireLogin,(req,res) => {
   if(!req.session.user_id){
     res.status(500).send('login first')
   }else{
