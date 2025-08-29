@@ -22,7 +22,7 @@ const Register = () => {
   return (
     <div>
       <h1>Sign up!</h1>
-      <form>
+      <div>
         <div>
           <label htmlFor="username">Username</label>
           <input
@@ -44,7 +44,7 @@ const Register = () => {
           />
         </div>
         <button onClick={handleSubmit}>Submit</button>
-      </form>
+      </div>
     </div>
   );
 };

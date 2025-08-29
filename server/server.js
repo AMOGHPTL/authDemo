@@ -1,6 +1,8 @@
 import express from "express";
 import cors from 'cors';
 import mongoose from "mongoose";
+import bcrypt from 'bcrypt';
+import User from "./models/user.js";
 
 const app = express();
 
@@ -25,10 +27,25 @@ app.use(express.urlencoded({ extended: true }));
 
 //routes
 
-app.post('/register',(req,res)=>{
+app.post('/register', async(req,res)=>{
     const {formData} = req.body;
     const {username,password} = formData;
-    res.send({username,password});
+    const hash = await bcrypt.hash(password,12);
+    const user = new User({username:username,password:hash})
+    user.save();
+    res.status(200).send('registered succesfully');
+});
+
+app.post('/login', async(req,res) => {
+  const {formData} = req.body;
+  const {username,password} = formData;
+  const user = await User.findOne({username});
+  const validPassword = await bcrypt.compare(password,user.password);
+  if(validPassword){
+  res.send('valid password');
+  }else{
+    res.send('try again');
+  }
 })
 
 app.listen(5000, ()=>{
