@@ -1,11 +1,14 @@
 import axios from "axios";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 const Register = () => {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
   });
+
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -14,9 +17,14 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const register = await axios.post("http://localhost:5000/register", {
+   try{
+     const register = await axios.post("http://localhost:5000/register", {
       formData,
     });
+    navigate('/secret')
+   } catch (e) {
+    console.log('error registering')
+   }
   };
 
   return (

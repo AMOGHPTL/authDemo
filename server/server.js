@@ -3,6 +3,7 @@ import cors from 'cors';
 import mongoose from "mongoose";
 import bcrypt from 'bcrypt';
 import User from "./models/user.js";
+import session from "express-session";
 
 const app = express();
 
@@ -25,6 +26,19 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const sessionConfig = {
+  secret: "thisisthesecret",
+  resave: false,
+  saveUninitialized: true,
+  cookie: {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax', // Important for cross-origin requests
+    maxAge: 1000 * 60 * 60
+  }
+}
+app.use(session(sessionConfig));
+
 //routes
 
 app.post('/register', async(req,res)=>{
@@ -32,7 +46,8 @@ app.post('/register', async(req,res)=>{
     const {username,password} = formData;
     const hash = await bcrypt.hash(password,12);
     const user = new User({username:username,password:hash})
-    user.save();
+    await user.save();
+      req.session.user_id = user._id;
     res.status(200).send('registered succesfully');
 });
 
@@ -42,9 +57,23 @@ app.post('/login', async(req,res) => {
   const user = await User.findOne({username});
   const validPassword = await bcrypt.compare(password,user.password);
   if(validPassword){
+    req.session.user_id = user._id;
   res.send('valid password');
   }else{
     res.send('try again');
+  }
+})
+
+app.post('/logout', (req,res) => {
+  req.session.user_id = null;
+  res.send("succesfully logged out")
+})
+
+app.get('/secret', async(req,res) => {
+  if(!req.session.user_id){
+    res.status(500).send('login first')
+  }else{
+    res.send("this is the secret phrase you cant this until you are logged in")
   }
 })
 

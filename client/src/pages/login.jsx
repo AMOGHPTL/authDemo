@@ -1,11 +1,14 @@
 import axios from "axios";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 const Login = () => {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
   });
+
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -14,9 +17,14 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const login = await axios.post("http://localhost:5000/login", {
-      formData,
-    });
+    try {
+      const login = await axios.post("http://localhost:5000/login", {
+        formData,
+      });
+      navigate("/secret");
+    } catch (e) {
+      console.log("error loging in");
+    }
   };
 
   return (
